@@ -46,3 +46,17 @@ Dengan demikian, berdampak ke kode dan juga output.
 - Alasan: Saya menggunakan sistem demikian sebagai antisipasi bilamana `kuotaLaptop` dengan id yang sama dipinjam dalam waktu bersamaan, dan ini akan menyebabkan masalah bilamana ada 2 orang yang ingin meminjam aset yang sama di waktu yang sama. Saya juga memilih waktu selesai sebagai batas akhir penggunaan, dan bukan termasuk penggunaan, misalnya close laptop. Risiko seperti tidak adanya jeda bisa dimitigasi dengan peminjam menyelesaikan sebelum batas. 
 - Dampak ke kode: JadwalPeminjaman.bentrok(); baru.getMulai().isBefore(lama.getSelesai()) dan lama.getMulai().isBefore(baru.getSelesai()).
 - Tes yang membuktikan: BatasBentrokTest.selesaiSamaDenganMulai
+
+## A-04: DIAJUKAN tidak dihitung dalam kuota laptop
+- Pertanyaan: Apakah pengajuan berstatus DIAJUKAN dihitung dalam kuota laptop?
+- Keputusan: Tidak. Kuota hanya menghitung laptop berstatus DISETUJUI atau DIPINJAM.
+- Alasan: Mengikuti aturan pasti nomor 5 di `docs/aturan-bisnis.md`. Pengajuan yang belum disetujui belum tentu menjadi peminjaman aktif, sehingga tidak adil bila langsung memakan kuota. Kuota diperiksa saat `ajukan`, yaitu saat status masih DIAJUKAN; yang dihitung adalah peminjaman lain milik peminjam yang sama yang sudah aktif.
+- Dampak ke kode: `JadwalPeminjaman.ajukan()` dan `JadwalPeminjaman.laptopAktif()`; filter status DISETUJUI/DIPINJAM.
+- Tes yang membuktikan: `KeputusanMinggu09Test.pengajuanDiajukanTidakDihitungDalamKuota`
+
+## A-05: DITOLAK dan DIBATALKAN masih menempati jadwal
+- Pertanyaan: Apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal?
+- Keputusan: Ya, keduanya tetap ada di daftar dan masih dianggap bentrok selama belum dihapus dengan `hapus(id)`.
+- Alasan: Daftar jadwal menyimpan riwayat pengajuan, bukan hanya peminjaman aktif. `bentrok()` sengaja tidak memfilter status agar perilakunya sederhana dan konsisten dengan minggu 7. Bila slot ingin dilepas, pemanggil harus menghapus record secara eksplisit, sehingga tidak ada penghapusan riwayat diam-diam.
+- Dampak ke kode: `JadwalPeminjaman.bentrok()` memeriksa semua isi `daftar`; `ajukan()` memanggil `bentrok()` sebelum menambah.
+- Tes yang membuktikan: `KeputusanMinggu09Test.pengajuanDitolakMasihMenempatiJadwal` dan `KeputusanMinggu09Test.pengajuanDibatalkanMasihMenempatiJadwal`
