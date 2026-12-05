@@ -1,7 +1,7 @@
 package id.ac.upb.asetpinjam.model;
 
-import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 import java.time.LocalDateTime;
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 
 /**
  * Satu pengajuan peminjaman aset oleh seorang peminjam pada rentang waktu tertentu.
@@ -60,26 +60,35 @@ public class Peminjaman {
     }
 
     /**
-     * Memindahkan ke status baru hanya jika perpindahan sah menurut docs/aturan-bisnis.md.
-     * Jika tidak sah, status tidak berubah dan {@link StatusTidakSahException} dilempar.
+     * TODO minggu 9: pindahkan ke status baru hanya jika perpindahan sah menurut
+     * docs/aturan-bisnis.md. Jika tidak sah, lempar StatusTidakSahException (dengan pesan jelas).
      */
     public void ubahStatus(StatusPeminjaman baru) {
         if (baru == null) {
             throw new IllegalArgumentException("Status baru wajib diisi");
+
         }
+
         if (!bolehPindah(status, baru)) {
             throw new StatusTidakSahException(status, baru);
-        }
-        this.status = baru;
+        }    
+        this.status= baru;
     }
+
+    //DIAJUKAN  -> DISETUJUI, DITOLAK
+    //DISETUJUI -> DIPINJAM, DIBATALKAN
+    //DIPINJAM  -> DIKEMBALIKAN, TERLAMBAT
+    //TERLAMBAT -> DIKEMBALIKAN
+    //DITOLAK, DIBATALKAN, DIKEMBALIKAN -> (akhir, tidak bisa berpindah lagi)
 
     private static boolean bolehPindah(StatusPeminjaman asal, StatusPeminjaman tujuan) {
         return switch (asal) {
-            case DIAJUKAN -> tujuan == StatusPeminjaman.DISETUJUI || tujuan == StatusPeminjaman.DITOLAK;
-            case DISETUJUI -> tujuan == StatusPeminjaman.DIPINJAM || tujuan == StatusPeminjaman.DIBATALKAN;
-            case DIPINJAM -> tujuan == StatusPeminjaman.DIKEMBALIKAN || tujuan == StatusPeminjaman.TERLAMBAT;
+            case DIAJUKAN-> tujuan == StatusPeminjaman.DISETUJUI || tujuan == StatusPeminjaman.DITOLAK;
+            case DISETUJUI-> tujuan == StatusPeminjaman.DIPINJAM || tujuan == StatusPeminjaman.DIBATALKAN;
+            case DIPINJAM ->tujuan == StatusPeminjaman.DIKEMBALIKAN || tujuan == StatusPeminjaman.TERLAMBAT;
             case TERLAMBAT -> tujuan == StatusPeminjaman.DIKEMBALIKAN;
             case DITOLAK, DIBATALKAN, DIKEMBALIKAN -> false;
         };
     }
+
 }

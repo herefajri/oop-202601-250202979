@@ -47,16 +47,9 @@ Dengan demikian, berdampak ke kode dan juga output.
 - Dampak ke kode: JadwalPeminjaman.bentrok(); baru.getMulai().isBefore(lama.getSelesai()) dan lama.getMulai().isBefore(baru.getSelesai()).
 - Tes yang membuktikan: BatasBentrokTest.selesaiSamaDenganMulai
 
-## A-04: DIAJUKAN tidak dihitung dalam kuota laptop
-- Pertanyaan: Apakah pengajuan berstatus DIAJUKAN dihitung dalam kuota laptop?
-- Keputusan: Tidak. Kuota hanya menghitung laptop berstatus DISETUJUI atau DIPINJAM.
-- Alasan: Mengikuti aturan pasti nomor 5 di `docs/aturan-bisnis.md`. Pengajuan yang belum disetujui belum tentu menjadi peminjaman aktif, sehingga tidak adil bila langsung memakan kuota. Kuota diperiksa saat `ajukan`, yaitu saat status masih DIAJUKAN; yang dihitung adalah peminjaman lain milik peminjam yang sama yang sudah aktif.
-- Dampak ke kode: `JadwalPeminjaman.ajukan()` dan `JadwalPeminjaman.laptopAktif()`; filter status DISETUJUI/DIPINJAM.
-- Tes yang membuktikan: `KeputusanMinggu09Test.pengajuanDiajukanTidakDihitungDalamKuota`
-
-## A-05: DITOLAK dan DIBATALKAN masih menempati jadwal
-- Pertanyaan: Apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal?
-- Keputusan: Ya, keduanya tetap ada di daftar dan masih dianggap bentrok selama belum dihapus dengan `hapus(id)`.
-- Alasan: Daftar jadwal menyimpan riwayat pengajuan, bukan hanya peminjaman aktif. `bentrok()` sengaja tidak memfilter status agar perilakunya sederhana dan konsisten dengan minggu 7. Bila slot ingin dilepas, pemanggil harus menghapus record secara eksplisit, sehingga tidak ada penghapusan riwayat diam-diam.
-- Dampak ke kode: `JadwalPeminjaman.bentrok()` memeriksa semua isi `daftar`; `ajukan()` memanggil `bentrok()` sebelum menambah.
-- Tes yang membuktikan: `KeputusanMinggu09Test.pengajuanDitolakMasihMenempatiJadwal` dan `KeputusanMinggu09Test.pengajuanDibatalkanMasihMenempatiJadwal`
+## A-04: Status terkait DIAJUKAN dan DITOLAK/DIBATALKAN
+- Pertanyaan: Apakah DIAJUKAN dihitung dalam kuota? Apakah DITOLAK/DIBATALKAN masih menempati jadwal?
+- Keputusan: DIAJUKAN tidak dihitung status DIAJUKAN dalam kuota, hanya status DISETUJUI dan DIPINJAM yang dihitung dalam kuota. DITOLAK/DIBATALKAN tidak menempati jadwal.
+- Alasan: DIAJUKAN belum berarti DITERIMA, ada probabilitas DITOLAK, maka jika tidak ada kepastian, ada baiknya tidak memasukkannya dalam hitungan kuota. DITOLAK dan DIBATALKAN juga didesain tidak menempati jadwal karena jadwal kosong seharusnya diisi bukan diterantarkan.
+- Dampak ke kode: `JadwalPeminjaman.ajukan` menghitung kuota hanya dari status DISETUJUI atau DIPINJAM. `JadwalPeminjaman.bentrok` mengabaikan status DITOLAK dan DIBATALKAN.
+- Tes yang membuktikan: `KeputusanMinggu09Test.diajukanTidakDihitungKuota`, `KeputusanMinggu09Test.dibatalkanTidakMenghalangiJadwalBaru`, `KeputusanMinggu09Test.ditolakTidakMenghalangiJadwalBaru`.
