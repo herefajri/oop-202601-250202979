@@ -53,3 +53,10 @@ Dengan demikian, berdampak ke kode dan juga output.
 - Alasan: DIAJUKAN belum berarti DITERIMA, ada probabilitas DITOLAK, maka jika tidak ada kepastian, ada baiknya tidak memasukkannya dalam hitungan kuota. DITOLAK dan DIBATALKAN juga didesain tidak menempati jadwal karena jadwal kosong seharusnya diisi bukan diterantarkan.
 - Dampak ke kode: `JadwalPeminjaman.ajukan` menghitung kuota hanya dari status DISETUJUI atau DIPINJAM. `JadwalPeminjaman.bentrok` mengabaikan status DITOLAK dan DIBATALKAN.
 - Tes yang membuktikan: `KeputusanMinggu09Test.diajukanTidakDihitungKuota`, `KeputusanMinggu09Test.dibatalkanTidakMenghalangiJadwalBaru`, `KeputusanMinggu09Test.ditolakTidakMenghalangiJadwalBaru`.
+
+## A-05: Penulisan tingkat risiko di AsetFactory
+- Pertanyaan: Apakah input tingkat risiko untuk `ALAT_LAB` harus persis huruf besar semua seperti nama enum `TingkatRisiko`, atau boleh ditulis dengan huruf kecil dan spasi berlebih?
+- Keputusan: Tidak mewajibkan input persis huruf besar. `AsetFactory` memangkas spasi lalu mengubahnya ke huruf besar dulu (`trim().toUpperCase()`) sebelum memanggil `TingkatRisiko.valueOf(...)`, jadi contoh seperti `"tinggi"`, `"Tinggi"`, dan `" tinggi "` semuanya dianggap `TINGGI`. Tapi nama yang memang tidak ada di enum seperti `"SANGAT-TINGGI"` tetap ditolak dengan `IllegalArgumentException`.
+- Alasan: Input yang diketik manusia sering tidak konsisten huruf besar-kecilnya dan terkadang tidak sengaja memberi spasi. Menormalkan input di satu pintu (factory) lebih aman daripada membiarkan pemanggil menebak format yang benar, dan ini tidak mengubah aturan bisnis karena hasil akhirnya tetap salah satu nilai `TingkatRisiko`. Nilai yang tidak dikenal tetap ditolak supaya tidak diam-diam dipaksa masuk menjadi risiko lain.
+- Dampak ke kode: `AsetFactory.buat` cabang `ALAT_LAB` memakai `atribut[1].trim().toUpperCase()` sebelum `TingkatRisiko.valueOf(...)`, lalu membungkus kegagalan enum menjadi `IllegalArgumentException`.
+- Tes yang membuktikan: `AturanMahasiswaTest.factoryMembuatAlatLab`, `AturanMahasiswaTest.factoryMenolakMasukanTidakValid`.
